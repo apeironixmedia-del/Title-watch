@@ -9,7 +9,8 @@ export const brand = {
   // Shown on reports and the website. Leave empty until you have them.
   whatsapp: process.env.NEXT_PUBLIC_BRAND_WHATSAPP ?? "",
   email: process.env.NEXT_PUBLIC_BRAND_EMAIL ?? "",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  url: process.env.NEXT_PUBLIC_SITE_URL
+    || (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
 };
 
 /** Draft plans: prices are placeholders for the founders to set. Amounts in naira per plot per year. */

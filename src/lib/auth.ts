@@ -10,9 +10,18 @@ import { brand } from "./brand";
 const adminEmails = (process.env.ADMIN_EMAILS ?? "")
   .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
+/** On Vercel, trust the production, branch and deployment URLs so previews can sign in too. */
+const https = (h?: string) => (h ? `https://${h}` : undefined);
+const vercelOrigins = [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL]
+  .map(https).filter((o): o is string => Boolean(o));
+const baseURL = process.env.BETTER_AUTH_URL
+  || (process.env.VERCEL_ENV === "production" ? https(process.env.VERCEL_PROJECT_PRODUCTION_URL) : undefined)
+  || https(process.env.VERCEL_BRANCH_URL) || https(process.env.VERCEL_URL) || brand.url;
+
 export const auth = betterAuth({
   appName: brand.name,
-  baseURL: process.env.BETTER_AUTH_URL ?? brand.url,
+  baseURL,
+  trustedOrigins: [brand.url, ...vercelOrigins],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
