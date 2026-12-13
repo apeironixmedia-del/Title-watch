@@ -14,6 +14,9 @@ const adminEmails = (process.env.ADMIN_EMAILS ?? "")
 const https = (h?: string) => (h ? `https://${h}` : undefined);
 const vercelOrigins = [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_URL]
   .map(https).filter((o): o is string => Boolean(o));
+/** Every address the live site answers on (comma separated), e.g. the vercel.app aliases and a custom domain. */
+const extraOrigins = (process.env.TRUSTED_ORIGINS ?? "")
+  .split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
 const baseURL = process.env.BETTER_AUTH_URL
   || (process.env.VERCEL_ENV === "production" ? https(process.env.VERCEL_PROJECT_PRODUCTION_URL) : undefined)
   || https(process.env.VERCEL_BRANCH_URL) || https(process.env.VERCEL_URL) || brand.url;
@@ -21,7 +24,7 @@ const baseURL = process.env.BETTER_AUTH_URL
 export const auth = betterAuth({
   appName: brand.name,
   baseURL,
-  trustedOrigins: [brand.url, ...vercelOrigins],
+  trustedOrigins: [brand.url, ...vercelOrigins, ...extraOrigins],
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
