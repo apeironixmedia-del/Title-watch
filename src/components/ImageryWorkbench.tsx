@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { BUILD_FINDINGS, type Stage } from "@/lib/build";
 import { useRouter } from "next/navigation";
 import type * as Leaflet from "leaflet";
 import { findVersions, versionLabel, fmtDay } from "@/lib/imagery";
@@ -12,7 +13,11 @@ export const FINDINGS = ["No visible change", "Vegetation cleared", "Sand-fillin
 const levelFor = (f: string) => (f === FINDINGS[0] ? "clear" : /unclear|Other|Flood/.test(f) ? "watch" : "alert");
 
 /** Operator tool: search the satellite archive for a plot, compare two dates side by side and log a check. */
-export function ImageryWorkbench({ plotId, boundary, versions }: { plotId: string; boundary: [number, number][]; versions: V[] }) {
+type BuildInfo = { stages: Stage[]; current: string | null };
+
+export function ImageryWorkbench({ plotId, boundary, versions, build }: { plotId: string; boundary: [number, number][]; versions: V[]; build?: BuildInfo }) {
+  const findings = build ? BUILD_FINDINGS.map(([f]) => f) : FINDINGS;
+  const levelOf = (f: string) => (build ? BUILD_FINDINGS.find(([x]) => x === f)?.[1] ?? "watch" : levelFor(f));
   const router = useRouter();
   const sorted = [...versions].sort((a, b) => (b.capturedDate ?? b.releaseDate ?? "").localeCompare(a.capturedDate ?? a.releaseDate ?? ""));
   const [busy, setBusy] = useState<string | null>(null);
@@ -22,7 +27,8 @@ export function ImageryWorkbench({ plotId, boundary, versions }: { plotId: strin
   const [selB, setB] = useState<number | null>(null);
   const a = selA ?? sorted[1]?.releaseNum ?? sorted[0]?.releaseNum ?? null;
   const b = selB ?? sorted[0]?.releaseNum ?? null;
-  const [finding, setFinding] = useState(FINDINGS[0]);
+  const [finding, setFinding] = useState(build ? BUILD_FINDINGS[0][0] : FINDINGS[0]);
+  const [stage, setStage] = useState<string>(build?.current ?? "");
   const [level, setLevel] = useState<"clear" | "watch" | "alert">("clear");
   const [note, setNote] = useState("");
   const [visible, setVisible] = useState(true);
@@ -86,11 +92,13 @@ export function ImageryWorkbench({ plotId, boundary, versions }: { plotId: strin
     setBusy("Saving check…");
     const r = await logCheck({
       plotId, finding, level, note, visibleToOwner: visible, notifyOwner: visible && notify,
+      stage: build ? stage || null : null,
+      afterImageDate: withImagery && vb ? vb.capturedDate ?? vb.releaseDate ?? null : null,
       ...(withImagery && va && vb ? { beforeRelease: a, afterRelease: b, beforeLabel: versionLabel(va), afterLabel: versionLabel(vb) } : {}),
     }).catch(() => ({ ok: false, error: "Could not save" }));
     setBusy(null);
     if (!r.ok) { setMsg(r.error ?? "Could not save"); return; }
-    setNote(""); setFinding(FINDINGS[0]); setLevel("clear");
+    setNote(""); setFinding(findings[0]); setLevel("clear");
     setMsg(visible && notify ? "Check logged and the owner has been emailed (if email is set up)." : "Check logged.");
     router.refresh();
   }
@@ -130,10 +138,20 @@ export function ImageryWorkbench({ plotId, boundary, versions }: { plotId: strin
         <h3 style={{ fontSize: 19 }}>Log a check</h3>
         <div className="grid2">
           <div><label htmlFor="cf">What you see</label>
-            <select id="cf" value={finding} onChange={(e) => { setFinding(e.target.value); setLevel(levelFor(e.target.value)); }}>{FINDINGS.map((f) => <option key={f}>{f}</option>)}</select></div>
+            <select id="cf" value={finding} onChange={(e) => { setFinding(e.target.value); setLevel(levelOf(e.target.value)); }}>{findings.map((f) => <option key={f}>{f}</option>)}</select></div>
           <div><label htmlFor="cl">Status</label>
-            <select id="cl" value={level} onChange={(e) => setLevel(e.target.value as "clear")}><option value="clear">Clear: no change</option><option value="watch">Watch: minor or unclear</option><option value="alert">Alert: likely encroachment</option></select></div>
+            <select id="cl" value={level} onChange={(e) => setLevel(e.target.value as "clear")}><option value="clear">Clear: no change</option><option value="watch">Watch: minor or unclear</option><option value="alert">{build ? "Alert: stalled or problem" : "Alert: likely encroachment"}</option></select></div>
         </div>
+        {build && (
+          <>
+            <label htmlFor="cs">Building stage seen on the newer image</label>
+            <select id="cs" value={stage} onChange={(e) => setStage(e.target.value)}>
+              <option value="">Not sure / can&apos;t tell</option>
+              {build.stages.map((s) => <option key={s.key} value={s.key}>{s.label}{s.fromSpace ? "" : " (needs site photos)"}</option>)}
+            </select>
+            <p className="tiny muted">Pick the furthest stage you can actually see. Progress never goes backwards on the owner&apos;s page, so a cloudy image won&apos;t undo earlier stages.</p>
+          </>
+        )}
         <label htmlFor="cn">Notes for the owner</label>
         <input id="cn" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. new fence along the north boundary" />
         <div className="row" style={{ marginTop: 12 }}>

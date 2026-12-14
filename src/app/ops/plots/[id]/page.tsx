@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { requireStaff } from "@/lib/session";
-import { getPlotFor, checksFor, versionsFor, documentsFor, referralsFor, nextCheck, getSettings } from "@/lib/data";
+import { getPlotFor, checksFor, versionsFor, documentsFor, referralsFor, nextCheck, getSettings, today } from "@/lib/data";
+import { BuildProgress } from "@/components/BuildProgress";
+import { stagesFor, progressFrom, stageLabel } from "@/lib/build";
 import { db, schema } from "@/lib/db";
 import { ImageryWorkbench } from "@/components/ImageryWorkbench";
 import { DocumentVault } from "@/components/DocumentVault";
@@ -37,7 +39,11 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
   const c = p.boundary.length ? centroid(p.boundary).map((x) => x.toFixed(6)).join(",") : "";
   const partnerMsg = `Request about ${p.name}${p.location ? " (" + p.location + ")" : ""}.\nTitle: ${[p.titleType, p.titleNo].filter(Boolean).join(" ") || "n/a"}\nSurvey plan: ${p.surveyNo || "n/a"}${c ? "\nLocation: https://maps.google.com/?q=" + c : ""}`;
   const last = checks[0];
-  const ownerMsg = last ? `Hello ${owner?.name ?? ""}, your land update for ${p.name}: ${LEVEL[last.level]}. ${last.finding}${last.note ? ". " + last.note : ""}. Full report: ` : "";
+  const build = p.purpose === "build";
+  const stages = stagesFor(p.storeys);
+  const visibleChecks = checks.filter((ch) => ch.visibleToOwner);
+  const prog = progressFrom(stages, visibleChecks);
+  const ownerMsg = last ? `Hello ${owner?.name ?? ""}, your ${p.purpose === "build" ? "building" : "land"} update for ${p.name}: ${LEVEL[last.level]}. ${last.stage ? stageLabel(stagesFor(p.storeys), last.stage) + ". " : ""}${last.finding}${last.note ? ". " + last.note : ""}. Full report: ` : "";
 
   return (
     <>
@@ -57,12 +63,25 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
         <section>
           <h2 style={{ fontSize: 22, marginBottom: 10 }}>Imagery</h2>
           {p.boundary.length ? (
-            <ImageryWorkbench plotId={p.id} boundary={p.boundary}
+            <ImageryWorkbench plotId={p.id} boundary={p.boundary} build={build ? { stages, current: prog.current?.key ?? null } : undefined}
               versions={versions.map((v) => ({ releaseNum: v.releaseNum, releaseDate: v.releaseDate, capturedDate: v.capturedDate, source: v.source, resolution: v.resolution }))} />
           ) : <div className="card"><p>No location yet. <Link href={`/ops/plots/${p.id}/edit`}>Add the boundary</Link> to search imagery.</p></div>}
         </section>
 
         <aside className="stack">
+          {build && (
+            <div className="card">
+              <BuildProgress plot={p} checks={visibleChecks} today={today()} editable compact />
+              {p.contractorName || p.contractorPhone ? (
+                <p className="small" style={{ marginTop: 12 }}>
+                  Contractor: <b>{p.contractorName || "Not named"}</b>{p.contractorPhone ? ` · ${p.contractorPhone}` : ""}{" "}
+                  {wa(p.contractorPhone, `Hello${p.contractorName ? " " + p.contractorName : ""}, this is the monitoring team for ${p.name}${p.location ? " (" + p.location + ")" : ""}. Please send dated photos of the current stage of work.`) && (
+                    <a target="_blank" rel="noopener" href={wa(p.contractorPhone, `Hello${p.contractorName ? " " + p.contractorName : ""}, this is the monitoring team for ${p.name}${p.location ? " (" + p.location + ")" : ""}. Please send dated photos of the current stage of work.`)!}>Ask for site photos on WhatsApp</a>
+                  )}
+                </p>
+              ) : null}
+            </div>
+          )}
           <div className="card">
             <h3 style={{ fontSize: 18, marginBottom: 10 }}>Client</h3>
             <dl className="kv">
@@ -111,11 +130,12 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
       <h2 style={{ fontSize: 22, marginTop: 32 }}>Checks</h2>
       {checks.length ? (
         <div className="scroll"><table>
-          <thead><tr><th>Date</th><th>Status</th><th>Finding</th><th>Images</th><th /></tr></thead>
+          <thead><tr><th>Date</th><th>Status</th>{build && <th>Stage</th>}<th>Finding</th><th>Images</th><th /></tr></thead>
           <tbody>{checks.map((ch) => (
             <tr key={ch.id}>
               <td className="small">{fmt(ch.checkedOn)}</td>
               <td><span className={`chip ${ch.level}`}>{LEVEL[ch.level]}</span>{!ch.visibleToOwner && <div className="tiny muted">internal</div>}</td>
+              {build && <td className="small">{ch.stage ? stageLabel(stages, ch.stage) : "-"}</td>}
               <td>{ch.finding}{ch.note ? `. ${ch.note}` : ""}</td>
               <td className="tiny muted">{ch.beforeLabel ? `${ch.beforeLabel} → ${ch.afterLabel}` : "-"}</td>
               <td><DeleteCheckButton id={ch.id} /></td>
@@ -124,8 +144,8 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
         </table></div>
       ) : <p className="muted">No checks yet.</p>}
 
-      <h2 style={{ fontSize: 22, margin: "32px 0 12px" }}>Documents</h2>
-      <DocumentVault plotId={p.id} enabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL)}
+      <h2 style={{ fontSize: 22, margin: "32px 0 12px" }}>{build ? "Documents and site photos" : "Documents"}</h2>
+      <DocumentVault plotId={p.id} build={build} enabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL)}
         docs={docs.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, size: d.size, createdAt: d.createdAt.toISOString() }))} />
 
       <div style={{ marginTop: 40 }}><DeletePlotButton id={p.id} name={p.name} /></div>

@@ -74,6 +74,18 @@ export const plot = pgTable("plot", {
   status: plotStatus("status").notNull().default("none"),
   lastCheckedOn: date("last_checked_on"),
   active: boolean("active").notNull().default(true),
+  // Build tracking: "protect" watches for encroachment, "build" follows the owner's own construction.
+  purpose: text("purpose").notNull().default("protect"),
+  storeys: integer("storeys").notNull().default(1),
+  contractorName: text("contractor_name"),
+  contractorPhone: text("contractor_phone"),
+  buildStart: date("build_start"),
+  buildTargetEnd: date("build_target_end"),
+  claimedStage: text("claimed_stage"),        // what the contractor says is done
+  claimedOn: date("claimed_on"),
+  claimedAmount: integer("claimed_amount"),   // naira being requested for that stage, optional
+  stallMonths: integer("stall_months").notNull().default(4),
+  stallNotifiedOn: date("stall_notified_on"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("plot_owner_idx").on(t.ownerId)]);
@@ -101,6 +113,8 @@ export const check = pgTable("check", {
   afterRelease: integer("after_release"),
   beforeLabel: text("before_label"),
   afterLabel: text("after_label"),
+  afterImageDate: date("after_image_date"), // capture date of the newest image looked at
+  stage: text("stage"),                     // build stage seen (build plots only)
   visibleToOwner: boolean("visible_to_owner").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("check_plot_idx").on(t.plotId)]);
@@ -125,6 +139,8 @@ export const document = pgTable("document", {
   blobUrl: text("blob_url").notNull(),
   size: integer("size"),
   contentType: text("content_type"),
+  takenOn: date("taken_on"),   // site photos: when the photo was taken
+  caption: text("caption"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("document_plot_idx").on(t.plotId)]);
 

@@ -36,6 +36,7 @@ export function SiteHeader({ marketing = true }: { marketing?: boolean }) {
           {marketing && (
             <>
               <Link className="mk" href="/#how">How it works</Link>
+              <Link className="mk" href="/#building">Building</Link>
               <Link className="mk" href="/#pricing">Pricing</Link>
               <Link className="mk" href="/#faq">FAQ</Link>
             </>

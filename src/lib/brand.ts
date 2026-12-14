@@ -27,7 +27,7 @@ export const plans = [
     name: "Guard",
     price: 150000,
     cadence: "Monthly satellite checks",
-    features: ["Everything in Watch", "Check every month", "Same-day alert when activity is seen", "Priority referral to lawyer or surveyor"],
+    features: ["Everything in Watch", "Check every month", "Same-day alert when activity is seen", "Building progress tracking", "Priority referral to lawyer or surveyor"],
     featured: true,
   },
   {

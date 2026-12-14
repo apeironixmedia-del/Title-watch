@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import { savePlot } from "@/actions/plots";
 import { CRS, parseCoords, parseLatLng, areaM2, areaText, type LatLng } from "@/lib/geo";
+import { STOREY_OPTIONS } from "@/lib/build";
 import { loadLeaflet, baseLayer, labelLayer, fitTo, type L } from "./map/leaflet";
 
 type Initial = {
   id?: string; name?: string; location?: string | null; titleType?: string | null; titleNo?: string | null;
   surveyNo?: string | null; notes?: string | null; crs?: string | null; rawCoords?: string | null;
   boundary?: LatLng[]; checkEveryDays?: number;
+  purpose?: string; storeys?: number; contractorName?: string | null; contractorPhone?: string | null;
+  buildStart?: string | null; buildTargetEnd?: string | null;
 };
 
 const TITLE_TYPES = ["Certificate of Occupancy (C of O)", "Governor's Consent", "Deed of Assignment", "Registered Conveyance", "Excision / Gazette", "Survey plan only", "Other / not sure"];
@@ -24,6 +27,7 @@ export function PlotForm({ initial = {}, staff = false, returnTo }: { initial?: 
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [goto, setGoto] = useState("");
+  const [purpose, setPurpose] = useState<"protect" | "build">(initial.purpose === "build" ? "build" : "protect");
 
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<{ map: Leaflet.Map; L: L; layer: Leaflet.LayerGroup } | null>(null);
@@ -98,6 +102,9 @@ export function PlotForm({ initial = {}, staff = false, returnTo }: { initial?: 
       titleNo: String(f.get("titleNo") ?? ""), surveyNo: String(f.get("surveyNo") ?? ""), notes: String(f.get("notes") ?? ""),
       crs: mode === "survey" ? crs : "", rawCoords: mode === "survey" ? coords : "", boundary,
       checkEveryDays: Number(f.get("checkEveryDays") ?? 30), ownerEmail: String(f.get("ownerEmail") ?? ""),
+      purpose, storeys: Number(f.get("storeys") ?? 1),
+      contractorName: String(f.get("contractorName") ?? ""), contractorPhone: String(f.get("contractorPhone") ?? ""),
+      buildStart: String(f.get("buildStart") ?? ""), buildTargetEnd: String(f.get("buildTargetEnd") ?? ""),
     }).catch(() => ({ ok: false, error: "Could not save. Check your connection." } as { ok: boolean; error?: string; id?: string }));
     setPending(false);
     if (!r.ok) { setError(r.error ?? "Could not save"); return; }
@@ -107,6 +114,27 @@ export function PlotForm({ initial = {}, staff = false, returnTo }: { initial?: 
   return (
     <form onSubmit={submit} className="twocol">
       <div className="stack">
+        <fieldset className="card purpose">
+          <legend>What do you want us to do with this plot?</legend>
+          <label className={purpose === "protect" ? "opt on" : "opt"}>
+            <input type="radio" name="purpose" value="protect" checked={purpose === "protect"} onChange={() => setPurpose("protect")} />
+            <span><b>Protect my land</b><br /><span className="small muted">Alert me if anyone clears, fences or builds on it.</span></span>
+          </label>
+          <label className={purpose === "build" ? "opt on" : "opt"}>
+            <input type="radio" name="purpose" value="build" checked={purpose === "build"} onChange={() => setPurpose("build")} />
+            <span><b>Track my building project</b><br /><span className="small muted">Follow construction stage by stage and check what the contractor says is done.</span></span>
+          </label>
+          {purpose === "build" && (
+            <div className="grid2" style={{ marginTop: 6 }}>
+              <div><label htmlFor="storeys">What are you building?</label>
+                <select id="storeys" name="storeys" defaultValue={String(initial.storeys ?? 1)}>{STOREY_OPTIONS.map(([n, l]) => <option key={n} value={n}>{l}</option>)}</select></div>
+              <div><label htmlFor="contractorName">Contractor or site engineer</label><input id="contractorName" name="contractorName" defaultValue={initial.contractorName ?? ""} placeholder="Name or company" /></div>
+              <div><label htmlFor="contractorPhone">Contractor&apos;s phone</label><input id="contractorPhone" name="contractorPhone" inputMode="tel" defaultValue={initial.contractorPhone ?? ""} placeholder="0803 000 0000" /></div>
+              <div><label htmlFor="buildStart">Work started (or will start)</label><input id="buildStart" name="buildStart" type="date" defaultValue={initial.buildStart ?? ""} /></div>
+              <div><label htmlFor="buildTargetEnd">Expected completion</label><input id="buildTargetEnd" name="buildTargetEnd" type="date" defaultValue={initial.buildTargetEnd ?? ""} /></div>
+            </div>
+          )}
+        </fieldset>
         <div className="card">
           <div className="grid2">
             <div><label htmlFor="name">Plot name</label><input id="name" name="name" required defaultValue={initial.name} placeholder="e.g. Ibeju-Lekki plot 2" /></div>

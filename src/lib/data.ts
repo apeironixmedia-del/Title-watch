@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db, schema } from "./db";
 import { isStaff } from "./session";
@@ -70,4 +70,22 @@ export const listUsers = () => db.select({ id: user.id, name: user.name, email: 
 export async function getSettings() {
   const rows = await db.select().from(setting);
   return Object.fromEntries(rows.map((r) => [r.key, r.value])) as Record<string, string>;
+}
+
+/** Dated site photos for a build plot, newest first. */
+export const sitePhotosFor = (plotId: string) =>
+  db.select().from(document)
+    .where(and(eq(document.plotId, plotId), eq(document.kind, "Site photo")))
+    .orderBy(desc(document.takenOn), desc(document.createdAt));
+
+/** Checks that recorded a building stage, grouped by plot (for dashboard progress). */
+export async function stageChecksFor(plotIds: string[], ownerView: boolean) {
+  const m = new Map<string, Pick<typeof check.$inferSelect, "checkedOn" | "stage" | "afterImageDate">[]>();
+  if (!plotIds.length) return m;
+  const conds = [inArray(check.plotId, plotIds), isNotNull(check.stage)];
+  if (ownerView) conds.push(eq(check.visibleToOwner, true));
+  const rows = await db.select({ plotId: check.plotId, checkedOn: check.checkedOn, stage: check.stage, afterImageDate: check.afterImageDate })
+    .from(check).where(and(...conds)).orderBy(desc(check.checkedOn));
+  for (const { plotId, ...r } of rows) m.set(plotId, [...(m.get(plotId) ?? []), r]);
+  return m;
 }

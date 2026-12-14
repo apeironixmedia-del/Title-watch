@@ -19,12 +19,20 @@ const watchFor = [
   ["Flooding and erosion", "Damage to the land itself"],
 ];
 
+const buildPoints = [
+  ["Stage by stage", "Clearing, foundation, DPC, walls, each decking, roof. Every check records the stage the newest image shows, with its date."],
+  ["Check the contractor's word", "When your contractor says the decking is done and asks for the next payment, record the claim. We tell you whether the images back it up."],
+  ["Know when work stops", "If no new stage shows up for months, you get an email, so you can ask questions before you send more money."],
+  ["Photos on the timeline", "Add dated site photos from a relative or a site visit we arrange. They sit next to the satellite images on one timeline."],
+];
+
 const faqs = [
   ["Is this a title search or legal opinion?", "No. We watch what is physically happening on your land. If we see activity, or you want to confirm your title, we refer you to a qualified property lawyer or a SURCON-registered surveyor."],
   ["How do you know exactly where my land is?", "From the beacon coordinates on your survey plan. We support the Nigeria West, Mid and East Belts and UTM zones used on Nigerian plans. If you only have a Google Maps pin, we can start from that and refine it later."],
   ["How recent are the images?", "It depends on the area. Busy parts of Lagos and Abuja get new satellite images every few months; remote land less often. Every report shows the date each image was taken, so you always know what you are looking at."],
   ["I live abroad. Does this work for me?", "Yes. Most of our clients never visit their land between checks. Reports arrive on WhatsApp and email wherever you are."],
   ["Who can see my documents?", "Only you and our monitoring team. Documents are stored in private storage and are never shared without your permission."],
+  ["Can you tell me if my building is being built well?", "No. Satellite images show what can be seen from above: clearing, the foundation footprint, walls, each new floor slab and the roof. They cannot show work inside, the quality of blocks, iron rods or concrete, or whether the structure is sound. For that you need a COREN-registered engineer on site, and we can arrange a site visit with photos."],
   ["What happens when you see something?", "You get an alert with the before and after images and what we saw. You decide what to do next; we can arrange a lawyer, a surveyor or a site visit."],
 ];
 
@@ -75,7 +83,18 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band" id="pricing">
+      <section className="band" id="building">
+        <div className="wrap">
+          <h2>Building at home from abroad? Watch the work, not just the land.</h2>
+          <p className="sub">Many owners send money for a house and only find out years later how little was built. Tell us your plot is a building project and we track it from foundation to roof.</p>
+          <div className="watchfor">
+            {buildPoints.map(([t, d]) => <div key={t}>{t}<span>{d}</span></div>)}
+          </div>
+          <p className="note" style={{ marginTop: 24 }}>Satellites see the building from above. They show progress, not quality. This is not a structural inspection.</p>
+        </div>
+      </section>
+
+      <section className="band sand" id="pricing">
         <div className="wrap">
           <h2>Simple pricing, per plot, per year</h2>
           <p className="sub">Pay yearly in naira. Your first check is free, so you can see a real report on your own land before you pay.</p>
@@ -94,7 +113,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band sand" id="free-check">
+      <section className="band" id="free-check">
         <div className="wrap leadbox">
           <div>
             <h2>Get a free first check on one plot</h2>
@@ -106,7 +125,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band faq" id="faq">
+      <section className="band sand faq" id="faq">
         <div className="wrap">
           <h2>Questions owners ask</h2>
           <div style={{ marginTop: 24 }}>

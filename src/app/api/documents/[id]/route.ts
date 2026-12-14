@@ -19,7 +19,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
     headers: {
       "content-type": r.blob.contentType,
       "content-disposition": `${download ? "attachment" : "inline"}; filename="${encodeURIComponent(d.fileName)}"`,
-      "cache-control": "private, no-store",
+      "cache-control": "private, max-age=300",
       "x-content-type-options": "nosniff",
     },
   });

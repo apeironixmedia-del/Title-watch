@@ -8,6 +8,8 @@ import { getPlotFor, today } from "@/lib/data";
 import { sendEmail } from "@/lib/email";
 import { brand } from "@/lib/brand";
 import type { ActionResult } from "./plots";
+import { stagesFor, stageLabel } from "@/lib/build";
+import { REFERRAL_KINDS } from "@/lib/referrals";
 
 const Version = z.object({
   releaseNum: z.number().int(),
@@ -44,11 +46,14 @@ const CheckInput = z.object({
   beforeLabel: z.string().max(200).nullable().optional(),
   afterLabel: z.string().max(200).nullable().optional(),
   checkedOn: z.string().regex(/^\d{4}-\d\d-\d\d$/).optional(),
+  afterImageDate: z.string().regex(/^\d{4}-\d\d-\d\d$/).nullable().optional(),
+  stage: z.string().max(40).nullable().optional(),
   visibleToOwner: z.boolean().optional().default(true),
   notifyOwner: z.boolean().optional().default(true),
 });
 
 const VERDICT = { clear: "No change seen on your land", watch: "Something to keep an eye on", alert: "Possible activity on your land" } as const;
+const BUILD_VERDICT = { clear: "Work is progressing", watch: "Progress to keep an eye on", alert: "Your building project needs attention" } as const;
 
 export async function logCheck(input: z.input<typeof CheckInput>): Promise<ActionResult> {
   const u = await requireStaff();
@@ -57,18 +62,25 @@ export async function logCheck(input: z.input<typeof CheckInput>): Promise<Actio
   const d = parsed.data;
   const p = await getPlotFor(u, d.plotId);
   const checkedOn = d.checkedOn ?? today();
+  const build = p.purpose === "build";
+  const stages = stagesFor(p.storeys);
+  if (d.stage && !stages.some((s) => s.key === d.stage)) return { ok: false, error: "Unknown build stage" };
+  const stage = build ? d.stage ?? null : null;
   await db.insert(schema.check).values({
     id: crypto.randomUUID(), plotId: p.id, operatorId: u.id, checkedOn, finding: d.finding, level: d.level, note: d.note || null,
     beforeRelease: d.beforeRelease ?? null, afterRelease: d.afterRelease ?? null, beforeLabel: d.beforeLabel ?? null, afterLabel: d.afterLabel ?? null,
-    visibleToOwner: d.visibleToOwner,
+    afterImageDate: d.afterImageDate ?? null, stage, visibleToOwner: d.visibleToOwner,
   });
   await refreshPlotStatus(p.id);
+  if (stage) await db.update(schema.plot).set({ stallNotifiedOn: null }).where(eq(schema.plot.id, p.id));
 
   if (d.visibleToOwner && d.notifyOwner) {
     const owner = await db.query.user.findFirst({ where: eq(schema.user.id, p.ownerId) });
     if (owner) {
-      await sendEmail(owner.email, `${d.level === "alert" ? "Alert: " : ""}${VERDICT[d.level]} · ${p.name}`,
-        `Hello ${owner.name},\n\nWe checked ${p.name}${p.location ? " (" + p.location + ")" : ""} on ${checkedOn}.\n\n${VERDICT[d.level]}.\nWhat we saw: ${d.finding}${d.note ? ". " + d.note : ""}\n\nSee the before-and-after images in your report:\n${brand.url}/report/${p.id}\n\nThis is a satellite check, not a legal opinion or an official survey.${brand.whatsapp ? "\nQuestions? WhatsApp " + brand.whatsapp : ""}`);
+      const v = build ? BUILD_VERDICT[d.level] : VERDICT[d.level];
+      const stageLine = build && stage ? `\nBuilding stage seen: ${stageLabel(stages, stage)}` : "";
+      await sendEmail(owner.email, `${d.level === "alert" ? "Alert: " : ""}${build ? "Build update" : v} · ${p.name}`,
+        `Hello ${owner.name},\n\nWe checked ${p.name}${p.location ? " (" + p.location + ")" : ""} on ${checkedOn}.\n\n${v}.${stageLine}\nWhat we saw: ${d.finding}${d.note ? ". " + d.note : ""}\n\nSee the before-and-after images in your report:\n${brand.url}/report/${p.id}\n\nThis is a satellite check, not a legal opinion, an official survey or a structural inspection.${brand.whatsapp ? "\nQuestions? WhatsApp " + brand.whatsapp : ""}`);
     }
   }
   revalidatePath(`/ops/plots/${p.id}`); revalidatePath("/ops"); revalidatePath("/app");
@@ -101,12 +113,11 @@ export async function setCheckFrequency(plotId: string, days: number): Promise<A
   return { ok: true };
 }
 
-const KINDS = ["Title search at the Land Registry", "Legal opinion before purchase", "Charting at the Surveyor-General", "Boundary re-establishment / site survey", "Site visit"];
 
 export async function createReferral(plotId: string, kind: string, note: string): Promise<ActionResult> {
   const u = await requireUser();
   const p = await getPlotFor(u, plotId);
-  if (!KINDS.includes(kind)) return { ok: false, error: "Unknown request type" };
+  if (!REFERRAL_KINDS.includes(kind)) return { ok: false, error: "Unknown request type" };
   const s = Object.fromEntries((await db.select().from(schema.setting)).map((r) => [r.key, r.value]));
   const partner = /Title|Legal/.test(kind) ? s.lawyerName || "Partner lawyer" : /Site visit/.test(kind) ? "Operations team" : s.surveyorName || "Partner surveyor";
   await db.insert(schema.referral).values({ id: crypto.randomUUID(), plotId: p.id, kind, partner, note: note.trim().slice(0, 1000) || null });

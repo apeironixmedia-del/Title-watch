@@ -14,10 +14,10 @@ export function SignOut() {
   );
 }
 
-const KINDS = ["Title search at the Land Registry", "Legal opinion before purchase", "Charting at the Surveyor-General", "Boundary re-establishment / site survey", "Site visit"];
+import { REFERRAL_KINDS as KINDS, BUILD_VISIT } from "@/lib/referrals";
 
-export function RequestHelp({ plotId }: { plotId: string }) {
-  const [kind, setKind] = useState(KINDS[0]);
+export function RequestHelp({ plotId, build = false }: { plotId: string; build?: boolean }) {
+  const [kind, setKind] = useState(build ? BUILD_VISIT : KINDS[0]);
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   if (state === "done") return <p className="okmsg" role="status">Request sent. We&apos;ll contact you to arrange it.</p>;

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
-import { getPlotFor, checksFor, documentsFor, referralsFor, nextCheck } from "@/lib/data";
+import { getPlotFor, checksFor, documentsFor, referralsFor, nextCheck, sitePhotosFor, today } from "@/lib/data";
+import { BuildProgress, BuildTimeline } from "@/components/BuildProgress";
+import { BUILD_VERDICT } from "@/lib/build";
 import { MapView } from "@/components/map/MapView";
 import { DocumentVault } from "@/components/DocumentVault";
 import { RequestHelp } from "@/components/Small";
@@ -20,7 +22,8 @@ async function PlotPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const u = await requireUser();
   const p = await getPlotFor(u, id);
-  const [checks, docs, refs] = await Promise.all([checksFor(p.id, true), documentsFor(p.id), referralsFor(p.id)]);
+  const build = p.purpose === "build";
+  const [checks, docs, refs, photos] = await Promise.all([checksFor(p.id, true), documentsFor(p.id), referralsFor(p.id), build ? sitePhotosFor(p.id) : Promise.resolve([])]);
   const last = checks[0];
   const n = nextCheck(p);
 
@@ -46,7 +49,7 @@ async function PlotPage({ params }: { params: Promise<{ id: string }> }) {
           <p className="tiny muted">Current satellite image. The outline is approximate; only a registered surveyor can confirm boundaries on the ground.</p>
         </div>
         <div className="stack">
-          <p className={`verdict ${p.status}`}>{VERDICT[p.status]}</p>
+          <p className={`verdict ${p.status}`}>{(build ? BUILD_VERDICT : VERDICT)[p.status]}</p>
           {last ? (
             <div className="card">
               <p style={{ margin: 0 }}><b>Last check, {fmt(last.checkedOn)}:</b> {last.finding}{last.note ? `. ${last.note}` : ""}</p>
@@ -61,8 +64,18 @@ async function PlotPage({ params }: { params: Promise<{ id: string }> }) {
         </div>
       </div>
 
-      <h2 style={{ fontSize: 24, marginTop: 36 }}>Check history</h2>
-      {checks.length ? (
+      {build && (
+        <div className="twocol" style={{ marginTop: 36 }}>
+          <BuildProgress plot={p} checks={checks} today={today()} editable />
+          <section>
+            <h2 style={{ fontSize: 24, marginBottom: 14 }}>Timeline</h2>
+            <BuildTimeline plot={p} checks={checks} photos={photos} />
+          </section>
+        </div>
+      )}
+
+      {!build && <h2 style={{ fontSize: 24, marginTop: 36 }}>Check history</h2>}
+      {build ? null : checks.length ? (
         <div className="scroll"><table>
           <thead><tr><th>Date</th><th>Status</th><th>What we saw</th></tr></thead>
           <tbody>{checks.map((c) => (
@@ -74,13 +87,15 @@ async function PlotPage({ params }: { params: Promise<{ id: string }> }) {
       <div className="twocol" style={{ marginTop: 36 }}>
         <section>
           <h2 style={{ fontSize: 24, marginBottom: 12 }}>Documents</h2>
-          <DocumentVault plotId={p.id} enabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL)}
+          <DocumentVault plotId={p.id} build={build} enabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.VERCEL)}
             docs={docs.map((d) => ({ id: d.id, kind: d.kind, fileName: d.fileName, size: d.size, createdAt: d.createdAt.toISOString() }))} />
         </section>
         <section className="card">
-          <h2 style={{ fontSize: 22 }}>Need a lawyer or surveyor?</h2>
-          <p className="small muted">We work with property lawyers and SURCON-registered surveyors. Ask and we&apos;ll arrange it.</p>
-          <RequestHelp plotId={p.id} />
+          <h2 style={{ fontSize: 22 }}>{build ? "Need someone on site?" : "Need a lawyer or surveyor?"}</h2>
+          <p className="small muted">{build
+            ? "Satellites can't see inside walls or check materials. We can send someone to photograph the work, or arrange a surveyor or lawyer."
+            : "We work with property lawyers and SURCON-registered surveyors. Ask and we'll arrange it."}</p>
+          <RequestHelp plotId={p.id} build={build} />
           {refs.length > 0 && (
             <div style={{ marginTop: 16 }}>
               <p className="small"><b>Your requests</b></p>

@@ -4,12 +4,16 @@ import { upload } from "@vercel/blob/client";
 import { recordDocument, deleteDocument } from "@/actions/docs";
 
 type Doc = { id: string; kind: string; fileName: string; size: number | null; createdAt: string };
-const KINDS = ["Certificate of Occupancy", "Governor's Consent", "Deed of Assignment", "Survey plan", "Receipt", "Photo", "Other"] as const;
+const KINDS = ["Certificate of Occupancy", "Governor's Consent", "Deed of Assignment", "Survey plan", "Receipt", "Photo", "Site photo", "Other"] as const;
+const todayISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 
 const kb = (n: number | null) => (n == null ? "" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1e3) + " KB");
 
-export function DocumentVault({ plotId, docs, enabled }: { plotId: string; docs: Doc[]; enabled: boolean }) {
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("Survey plan");
+export function DocumentVault({ plotId, docs, enabled, build = false }: { plotId: string; docs: Doc[]; enabled: boolean; build?: boolean }) {
+  const [kind, setKind] = useState<(typeof KINDS)[number]>(build ? "Site photo" : "Survey plan");
+  const [takenOn, setTakenOn] = useState(todayISO());
+  const [caption, setCaption] = useState("");
+  const photo = kind === "Site photo";
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +29,7 @@ export function DocumentVault({ plotId, docs, enabled }: { plotId: string; docs:
         handleUploadUrl: "/api/documents/upload",
         onUploadProgress: (p) => setBusy(`Uploading ${file.name}… ${Math.round(p.percentage)}%`),
       });
-      const r = await recordDocument({ plotId, kind, fileName: file.name, pathname: blob.pathname, url: blob.url, size: file.size, contentType: file.type || undefined });
+      const r = await recordDocument({ plotId, kind, fileName: file.name, pathname: blob.pathname, url: blob.url, size: file.size, contentType: file.type || undefined, ...(photo ? { takenOn, caption } : {}) });
       if (!r.ok) setError(r.error ?? "Could not save the document");
       else window.location.reload();
     } catch (e) {
@@ -65,15 +69,19 @@ export function DocumentVault({ plotId, docs, enabled }: { plotId: string; docs:
             <label htmlFor="dockind">Document type</label>
             <select id="dockind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
           </div>
+          {photo && <>
+            <div style={{ flex: "0 1 170px" }}><label htmlFor="takenon">Photo taken on</label><input id="takenon" type="date" value={takenOn} max={todayISO()} onChange={(e) => setTakenOn(e.target.value)} /></div>
+            <div style={{ flex: "1 1 220px" }}><label htmlFor="caption">What it shows</label><input id="caption" value={caption} maxLength={300} onChange={(e) => setCaption(e.target.value)} placeholder="e.g. First-floor decking being cast" /></div>
+          </>}
           <label className="btn pri" style={{ margin: 0, color: "var(--acc-ink)" }}>
             {busy ? "Uploading…" : "Upload file"}
-            <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" hidden disabled={!!busy} onChange={(e) => onFile(e.target.files?.[0])} />
+            <input type="file" accept={photo ? "image/jpeg,image/png,image/webp,image/heic" : "application/pdf,image/jpeg,image/png,image/webp,image/heic"} hidden disabled={!!busy} onChange={(e) => onFile(e.target.files?.[0])} />
           </label>
         </div>
       ) : <p className="note">Document uploads switch on once private storage is connected.</p>}
       {busy && <p className="small muted" role="status">{busy}</p>}
       {error && <p className="err" role="alert">{error}</p>}
-      <p className="tiny muted">PDF or photos, up to 25 MB. Only you and our monitoring team can open these files.</p>
+      <p className="tiny muted">PDF or photos, up to 25 MB. Only you and our monitoring team can open these files.{build ? " Site photos appear on the building timeline under the date they were taken." : ""}</p>
     </div>
   );
 }
