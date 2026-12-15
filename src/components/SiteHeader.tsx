@@ -2,12 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { brand } from "@/lib/brand";
 import { getUser, isStaff } from "@/lib/session";
+import { Mark } from "./Mark";
 
 export function Logo() {
   const [a, b] = brand.shortName.match(/[A-Z][a-z]+/g) ?? [brand.shortName, ""];
   return (
     <Link href="/" className="logo" aria-label={`${brand.name} home`}>
-      {a}<span>{b}</span>
+      <Mark />{a}<span>{b}</span>
     </Link>
   );
 }
