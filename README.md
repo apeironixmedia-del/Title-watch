@@ -1,10 +1,10 @@
-# Title Watch
+# IleGuard
 
 Satellite monitoring for land in Nigeria. Owners add plots from their survey plan coordinates.
 The monitoring team compares archive satellite images of each plot, logs checks, and alerts the owner
 when something changes (clearing, sand-filling, fencing, building).
 
-The product name is a placeholder. Change it in `src/lib/brand.ts`, together with the plans and prices.
+The product is called IleGuard ("ilẹ̀" is Yoruba for land). The name, contact details, plans and prices live in `src/lib/brand.ts`.
 
 ## What is in it
 

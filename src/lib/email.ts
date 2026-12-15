@@ -3,7 +3,7 @@ import { Resend } from "resend";
 import { brand } from "./brand";
 
 const key = process.env.RESEND_API_KEY;
-const from = process.env.EMAIL_FROM; // e.g. "Title Watch <alerts@yourdomain.com>"
+const from = process.env.EMAIL_FROM; // e.g. "IleGuard <alerts@yourdomain.com>"
 const resend = key ? new Resend(key) : null;
 
 export const emailEnabled = Boolean(resend && from);

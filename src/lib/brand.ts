@@ -3,8 +3,8 @@
  * Rename the product by editing `name` (and `shortName`).
  */
 export const brand = {
-  name: "Title Watch",
-  shortName: "TitleWatch",
+  name: "IleGuard",
+  shortName: "IleGuard",
   tagline: "Satellite watch for your land in Nigeria",
   // Shown on reports and the website. Leave empty until you have them.
   whatsapp: process.env.NEXT_PUBLIC_BRAND_WHATSAPP ?? "",
