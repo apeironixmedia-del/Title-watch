@@ -97,6 +97,10 @@ export const plot = pgTable("plot", {
   satFlagSince: date("sat_flag_since"),       // first image showing the change
   satFlagOn: date("sat_flag_on"),             // day the flag was raised
   satError: text("sat_error"),
+  // Automatic Sentinel-1 radar scan (sees through cloud; flags share the sat* flag fields above)
+  radarScannedTo: date("radar_scanned_to"),   // newest day of radar images already processed
+  radarLastOn: date("radar_last_on"),         // newest radar image read over the plot
+  radarError: text("radar_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("plot_owner_idx").on(t.ownerId)]);
@@ -149,6 +153,22 @@ export const satObs = pgTable("sat_obs", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex("sat_obs_plot_scene_uq").on(t.plotId, t.sceneId), index("sat_obs_plot_idx").on(t.plotId, t.observedOn)]);
 
+/** One Sentinel-1 radar reading over a plot (backscatter in dB, averaged over the plot's pixels). */
+export const radarObs = pgTable("radar_obs", {
+  id: text("id").primaryKey(),
+  plotId: text("plot_id").notNull().references(() => plot.id, { onDelete: "cascade" }),
+  sceneId: text("scene_id").notNull(),
+  observedOn: date("observed_on").notNull(),
+  pass: text("pass").notNull(),                     // "A" ascending (evening) or "D" descending (morning)
+  incidence: doublePrecision("incidence").notNull(), // viewing angle at the plot; same pass + angle = same track
+  pixels: integer("pixels").notNull(),
+  vv: doublePrecision("vv").notNull(),  // rises sharply with walls and roofs (double bounce)
+  vh: doublePrecision("vh").notNull(),  // mostly from vegetation; falls when it is cleared
+  ringVv: doublePrecision("ring_vv"),   // same for the land in a ~300 m ring around the plot
+  ringVh: doublePrecision("ring_vh"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("radar_obs_plot_scene_uq").on(t.plotId, t.sceneId), index("radar_obs_plot_idx").on(t.plotId, t.observedOn)]);
+
 export const referral = pgTable("referral", {
   id: text("id").primaryKey(),
   plotId: text("plot_id").notNull().references(() => plot.id, { onDelete: "cascade" }),
@@ -194,6 +214,7 @@ export const setting = pgTable("setting", {
 
 export type Plot = typeof plot.$inferSelect;
 export type SatObs = typeof satObs.$inferSelect;
+export type RadarObs = typeof radarObs.$inferSelect;
 export type Check = typeof check.$inferSelect;
 export type ImageryVersion = typeof imageryVersion.$inferSelect;
 export type Doc = typeof document.$inferSelect;

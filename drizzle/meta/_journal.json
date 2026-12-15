@@ -22,6 +22,13 @@
       "when": 1797292755638,
       "tag": "0002_sentinel_scan",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797294630418,
+      "tag": "0003_radar_scan",
+      "breakpoints": true
     }
   ]
 }

@@ -44,9 +44,10 @@ when `DATABASE_URL` is set.
 `vercel.json` runs two daily jobs. Both need `CRON_SECRET` set on Vercel (Vercel Cron sends it as a Bearer token).
 
 - `/api/cron/sat-scan`: automatic Sentinel-2 scan. For every plot it reads new free 10 m images from the AWS Open Data mirror (`sentinel-cogs`, no account needed), keeps cloud-free readings in `sat_obs`, and flags large lasting changes (clearing, sand-filling, new hard surface, flooding) for the operator. Readings are compared with a ~300 m ring around the plot so haze and seasons cancel out. Rules live in `src/lib/satChange.ts`. Flags are for staff only; a logged check or "Dismiss" makes the change the new normal. New plots are scanned right after they are saved.
+  After the optical images it reads free Sentinel-1 radar (`sentinel-s1-l1c` on AWS Open Data, no account needed), which sees through cloud. Plots are placed on the radar images with each image's geolocation grid plus the free Copernicus 30 m elevation model (`copernicus-dem-30m`). Readings (VV and VH backscatter in dB, plot and ring) go to `radar_obs`; rules for new structures, clearing and flooding live in `src/lib/radarChange.ts` and only compare images from the same track. New plots read the last 75 days of radar.
 - `/api/cron/build-alerts`: emails once when a building project shows no new stage for its stall period.
 
-Southern Nigeria is cloudy: expect roughly 1 to 2 clear Sentinel-2 views of a plot a month, fewer in July and August.
+Southern Nigeria is cloudy: expect roughly 1 to 2 clear Sentinel-2 views of a plot a month, fewer in July and August. Radar passes come every few days whatever the weather (Lagos: a morning pass every 6 days and an evening pass every 12), but radar is grainy, so it only flags large changes and needs two passes in a row to agree.
 
 ## Before launch
 

@@ -178,11 +178,13 @@ export async function scanSatNow(plotId: string): Promise<ActionResult & { summa
   const p = await getPlotFor(u, plotId);
   const s = await scanPlots([p], 200_000);
   revalidatePath(`/ops/plots/${p.id}`); revalidatePath("/ops"); revalidatePath(`/app/plots/${p.id}`);
-  if (s.errors.length && !s.readings) return { ok: false, error: `Scan failed: ${s.errors[0]}` };
+  if (s.errors.length && !s.readings && !s.radarReadings) return { ok: false, error: `Scan failed: ${s.errors[0]}` };
   const fresh = await db.query.plot.findFirst({ where: eq(schema.plot.id, p.id) });
   const upTo = fresh?.satScannedTo ? ` Images checked up to ${fresh.satScannedTo}.` : "";
-  const summary = s.scenes === 0
-    ? `No new images since the last scan.${upTo}`
-    : `Read ${s.scenes} new image${s.scenes === 1 ? "" : "s"}: ${s.readings} cloud-free over the plot${s.flagged ? ". Change flagged." : "."}${upTo}`;
+  const optical = s.scenes === 0
+    ? "No new optical images."
+    : `Read ${s.scenes} new optical image${s.scenes === 1 ? "" : "s"}: ${s.readings} cloud-free over the plot.`;
+  const radar = s.radarImages === 0 ? " No new radar images." : ` Read ${s.radarReadings} new radar image${s.radarReadings === 1 ? "" : "s"}.`;
+  const summary = `${optical}${radar}${s.flagged ? " Change flagged." : ""}${upTo}`;
   return { ok: true, summary: summary + (s.stoppedEarly ? " More to read: it will carry on tonight." : "") };
 }

@@ -5,7 +5,7 @@ import { requireStaff } from "@/lib/session";
 import { getPlotFor, checksFor, versionsFor, documentsFor, referralsFor, nextCheck, getSettings, today } from "@/lib/data";
 import { BuildProgress } from "@/components/BuildProgress";
 import { SatScanCard } from "@/components/SatScan";
-import { satObsFor } from "@/lib/satScan";
+import { radarObsFor, satObsFor } from "@/lib/satScan";
 import { stagesFor, progressFrom, stageLabel } from "@/lib/build";
 import { db, schema } from "@/lib/db";
 import { ImageryWorkbench } from "@/components/ImageryWorkbench";
@@ -33,9 +33,9 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const u = await requireStaff();
   const p = await getPlotFor(u, id);
-  const [owner, checks, versions, docs, refs, settings, sat] = await Promise.all([
+  const [owner, checks, versions, docs, refs, settings, sat, radar] = await Promise.all([
     db.query.user.findFirst({ where: eq(schema.user.id, p.ownerId) }),
-    checksFor(p.id, false), versionsFor(p.id), documentsFor(p.id), referralsFor(p.id), getSettings(), satObsFor(p.id, 8),
+    checksFor(p.id, false), versionsFor(p.id), documentsFor(p.id), referralsFor(p.id), getSettings(), satObsFor(p.id, 8), radarObsFor(p.id, 8),
   ]);
   const n = nextCheck(p);
   const c = p.boundary.length ? centroid(p.boundary).map((x) => x.toFixed(6)).join(",") : "";
@@ -84,7 +84,7 @@ async function Workspace({ params }: { params: Promise<{ id: string }> }) {
               ) : null}
             </div>
           )}
-          {(p.boundary.length > 0 || p.centerLat != null) && <SatScanCard plot={p} obs={sat} />}
+          {(p.boundary.length > 0 || p.centerLat != null) && <SatScanCard plot={p} obs={sat} radar={radar} />}
           <div className="card">
             <h3 style={{ fontSize: 18, marginBottom: 10 }}>Client</h3>
             <dl className="kv">

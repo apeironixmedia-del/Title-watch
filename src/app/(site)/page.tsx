@@ -5,7 +5,7 @@ import { brand, plans, naira } from "@/lib/brand";
 
 const steps = [
   ["Send your survey plan", "We read the beacon coordinates and draw your exact boundary on satellite imagery. No site visit needed to start."],
-  ["We watch from space", "Free Sentinel-2 images scan your plot about every 5 days for big changes. Our team then compares sharp satellite images, image by image."],
+  ["We watch from space", "Free Sentinel-2 images scan your plot about every 5 days for big changes, and Sentinel-1 radar keeps watching through the clouds of the rainy season. Our team then compares sharp satellite images, image by image."],
   ["You get a report", "A plain verdict with before-and-after pictures on WhatsApp and email: clear, watch, or alert."],
   ["Act early", "If something is happening, we connect you with a property lawyer or a registered surveyor the same day."],
 ];
@@ -29,7 +29,7 @@ const buildPoints = [
 const faqs = [
   ["Is this a title search or legal opinion?", "No. We watch what is physically happening on your land. If we see activity, or you want to confirm your title, we refer you to a qualified property lawyer or a SURCON-registered surveyor."],
   ["How do you know exactly where my land is?", "From the beacon coordinates on your survey plan. We support the Nigeria West, Mid and East Belts and UTM zones used on Nigerian plans. If you only have a Google Maps pin, we can start from that and refine it later."],
-  ["How recent are the images?", "Two kinds. Every plot is scanned automatically about every 5 days with free European Sentinel-2 images. They are only 10 m sharp, so they catch big changes like clearing, sand-filling or flooding, and clouds can hide some days. Sharp images, where you can see a fence or a slab, arrive every few months in busy parts of Lagos and Abuja and less often elsewhere. Every report shows the date each image was taken."],
+  ["How recent are the images?", "Two kinds. Every plot is scanned automatically about every 5 days with free European Sentinel-2 images. They are only 10 m sharp, so they catch big changes like clearing, sand-filling or flooding, and clouds can hide some days. Free Sentinel-1 radar sees through cloud every few days, so big changes still get noticed in the rainy season. Sharp images, where you can see a fence or a slab, arrive every few months in busy parts of Lagos and Abuja and less often elsewhere. Every report shows the date each image was taken."],
   ["I live abroad. Does this work for me?", "Yes. Most of our clients never visit their land between checks. Reports arrive on WhatsApp and email wherever you are."],
   ["Who can see my documents?", "Only you and our monitoring team. Documents are stored in private storage and are never shared without your permission."],
   ["Can you tell me if my building is being built well?", "No. Satellite images show what can be seen from above: clearing, the foundation footprint, walls, each new floor slab and the roof. They cannot show work inside, the quality of blocks, iron rods or concrete, or whether the structure is sound. For that you need a COREN-registered engineer on site, and we can arrange a site visit with photos."],

@@ -2,7 +2,7 @@ import { plotsDue, scanPlots } from "@/lib/satScan";
 
 export const maxDuration = 300;
 
-/** Daily job (Vercel Cron): reads new free Sentinel-2 images for every plot and flags large changes. */
+/** Daily job (Vercel Cron): reads new free Sentinel-2 images and Sentinel-1 radar for every plot and flags large changes. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {

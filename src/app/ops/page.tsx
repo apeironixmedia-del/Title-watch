@@ -77,7 +77,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ f?: string;
             {shown.map(({ plot: p, ownerName, ownerEmail, due, b }) => (
               <tr key={p.id}>
                 <td><Link href={`/ops/plots/${p.id}`}><b>{p.name}</b></Link><br /><span className="tiny muted">{p.location}</span>
-                  {p.satFlag && <><br /><span className="chip sat">Satellite: {p.satFlag}</span></>}
+                  {p.satFlag && <><br /><span className="chip sat">{p.satFlag.startsWith("Radar:") ? p.satFlag : `Satellite: ${p.satFlag}`}</span></>}
                   {b && <><br /><span className="kpi-chip">Building</span> <span className="tiny">{b.prog.current?.label ?? "Not started"} · {b.pct}%</span>{b.stalled && <b className="tiny err"> · Stalled</b>}</>}</td>
                 <td className="small">{ownerName}<br /><span className="muted">{ownerEmail}</span></td>
                 <td><span className={`chip ${p.status}`}>{LEVEL[p.status]}</span></td>
