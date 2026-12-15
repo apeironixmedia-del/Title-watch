@@ -9,6 +9,8 @@ import { sendEmail } from "@/lib/email";
 import { brand } from "@/lib/brand";
 import { getPlotFor, today } from "@/lib/data";
 import { stagesFor } from "@/lib/build";
+import { after } from "next/server";
+import { resetScan, scanPlots } from "@/lib/satScan";
 
 const PlotInput = z.object({
   id: z.string().optional(),
@@ -62,7 +64,11 @@ export async function savePlot(input: PlotInputT): Promise<ActionResult> {
     const existing = await getPlotFor(u, d.id);
     const moved = JSON.stringify(existing.boundary) !== JSON.stringify(pts);
     await db.update(schema.plot).set(values).where(eq(schema.plot.id, d.id));
-    if (moved) await db.delete(schema.imageryVersion).where(eq(schema.imageryVersion.plotId, d.id));
+    if (moved) {
+      await db.delete(schema.imageryVersion).where(eq(schema.imageryVersion.plotId, d.id));
+      await resetScan([d.id]);
+      scanSoon(d.id);
+    }
     revalidatePath("/app"); revalidatePath("/ops");
     return { ok: true, id: d.id };
   }
@@ -75,6 +81,7 @@ export async function savePlot(input: PlotInputT): Promise<ActionResult> {
   }
   const id = crypto.randomUUID();
   await db.insert(schema.plot).values({ id, ownerId, ...values, checkEveryDays: isStaff(u) ? d.checkEveryDays : 90 });
+  scanSoon(id);
 
   if (!isStaff(u)) {
     const notify = (process.env.LEADS_NOTIFY_EMAIL ?? process.env.ADMIN_EMAILS ?? "").split(",")[0]?.trim();
@@ -82,6 +89,18 @@ export async function savePlot(input: PlotInputT): Promise<ActionResult> {
   }
   revalidatePath("/app"); revalidatePath("/ops");
   return { ok: true, id };
+}
+
+/** Builds the plot's satellite history right after the response is sent, so the first scan doesn't wait for the nightly run. */
+function scanSoon(id: string) {
+  after(async () => {
+    try {
+      const p = await db.query.plot.findFirst({ where: eq(schema.plot.id, id) });
+      if (p) await scanPlots([p], 200_000);
+    } catch (e) {
+      console.error("[sat] first scan failed", e);
+    }
+  });
 }
 
 export async function deletePlot(id: string): Promise<ActionResult> {

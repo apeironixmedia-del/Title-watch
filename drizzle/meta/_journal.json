@@ -15,6 +15,13 @@
       "when": 1797290266181,
       "tag": "0001_build_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797292755638,
+      "tag": "0002_sentinel_scan",
+      "breakpoints": true
     }
   ]
 }

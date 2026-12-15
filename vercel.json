@@ -1,4 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/build-alerts", "schedule": "0 7 * * *" }]
+  "crons": [
+    { "path": "/api/cron/build-alerts", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/sat-scan", "schedule": "0 4 * * *" }
+  ]
 }

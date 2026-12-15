@@ -34,12 +34,13 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ f?: string;
   const needle = q.trim().toLowerCase();
   const shown = all
     .filter((r) => !needle || [r.plot.name, r.plot.location, r.ownerName, r.ownerEmail, r.plot.titleNo, r.plot.surveyNo].join(" ").toLowerCase().includes(needle))
-    .filter((r) => (f === "due" ? r.due.due : f === "build" ? r.b : f === "stalled" ? r.b?.stalled : f ? r.plot.status === f : true))
-    .sort((a, b) => ORDER[a.plot.status] - ORDER[b.plot.status] || a.due.dueIn - b.due.dueIn);
+    .filter((r) => (f === "due" ? r.due.due : f === "build" ? r.b : f === "stalled" ? r.b?.stalled : f === "sat" ? r.plot.satFlag : f ? r.plot.status === f : true))
+    .sort((a, b) => Number(Boolean(b.plot.satFlag)) - Number(Boolean(a.plot.satFlag)) || ORDER[a.plot.status] - ORDER[b.plot.status] || a.due.dueIn - b.due.dueIn);
   const kpis = [
     ["Plots watched", all.length, ""],
     ["Alerts", all.filter((r) => r.plot.status === "alert").length, "al"],
     ["Checks due", all.filter((r) => r.due.due).length, ""],
+    ["Satellite flags", all.filter((r) => r.plot.satFlag).length, "al"],
     ["Stalled builds", all.filter((r) => r.b?.stalled).length, "al"],
     ["New leads", newLeads, ""],
   ] as const;
@@ -64,7 +65,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ f?: string;
       <form className="row" style={{ margin: "20px 0 8px" }} role="search">
         <input name="q" defaultValue={q} placeholder="Search plot, client, title or survey no." aria-label="Search plots" style={{ flex: "1 1 260px", width: "auto" }} />
         <select name="f" defaultValue={f} aria-label="Filter" style={{ width: "auto" }}>
-          <option value="">All plots</option><option value="due">Check due</option><option value="alert">Alerts</option><option value="watch">Watch</option><option value="none">Never checked</option><option value="clear">Clear</option><option value="build">Building projects</option><option value="stalled">Stalled builds</option>
+          <option value="">All plots</option><option value="due">Check due</option><option value="alert">Alerts</option><option value="watch">Watch</option><option value="none">Never checked</option><option value="clear">Clear</option><option value="sat">Satellite flags</option><option value="build">Building projects</option><option value="stalled">Stalled builds</option>
         </select>
         <button className="btn">Filter</button>
       </form>
@@ -76,6 +77,7 @@ async function Dashboard({ searchParams }: { searchParams: Promise<{ f?: string;
             {shown.map(({ plot: p, ownerName, ownerEmail, due, b }) => (
               <tr key={p.id}>
                 <td><Link href={`/ops/plots/${p.id}`}><b>{p.name}</b></Link><br /><span className="tiny muted">{p.location}</span>
+                  {p.satFlag && <><br /><span className="chip sat">Satellite: {p.satFlag}</span></>}
                   {b && <><br /><span className="kpi-chip">Building</span> <span className="tiny">{b.prog.current?.label ?? "Not started"} · {b.pct}%</span>{b.stalled && <b className="tiny err"> · Stalled</b>}</>}</td>
                 <td className="small">{ownerName}<br /><span className="muted">{ownerEmail}</span></td>
                 <td><span className={`chip ${p.status}`}>{LEVEL[p.status]}</span></td>

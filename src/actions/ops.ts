@@ -10,6 +10,7 @@ import { brand } from "@/lib/brand";
 import type { ActionResult } from "./plots";
 import { stagesFor, stageLabel } from "@/lib/build";
 import { REFERRAL_KINDS } from "@/lib/referrals";
+import { scanPlots } from "@/lib/satScan";
 
 const Version = z.object({
   releaseNum: z.number().int(),
@@ -73,6 +74,8 @@ export async function logCheck(input: z.input<typeof CheckInput>): Promise<Actio
   });
   await refreshPlotStatus(p.id);
   if (stage) await db.update(schema.plot).set({ stallNotifiedOn: null }).where(eq(schema.plot.id, p.id));
+  // A logged check means someone has looked: the flagged change becomes the new normal.
+  if (p.satFlag) await clearSatFlag(p.id, p.satFlagSince);
 
   if (d.visibleToOwner && d.notifyOwner) {
     const owner = await db.query.user.findFirst({ where: eq(schema.user.id, p.ownerId) });
@@ -153,4 +156,33 @@ export async function setUserRole(userId: string, role: string): Promise<ActionR
   await db.update(schema.user).set({ role }).where(eq(schema.user.id, userId));
   revalidatePath("/ops/clients");
   return { ok: true };
+}
+
+async function clearSatFlag(plotId: string, since: string | null) {
+  await db.update(schema.plot).set({ satFlag: null, satFlagDetail: null, satFlagSince: null, satFlagOn: null, ...(since ? { satBaselineFrom: since } : {}) })
+    .where(eq(schema.plot.id, plotId));
+}
+
+/** Operator looked at a satellite flag and found nothing to report. */
+export async function dismissSatFlag(plotId: string): Promise<ActionResult> {
+  const u = await requireStaff();
+  const p = await getPlotFor(u, plotId);
+  await clearSatFlag(p.id, p.satFlagSince);
+  revalidatePath(`/ops/plots/${p.id}`); revalidatePath("/ops");
+  return { ok: true };
+}
+
+/** Runs the Sentinel-2 scan for one plot now (the nightly job does all plots). */
+export async function scanSatNow(plotId: string): Promise<ActionResult & { summary?: string }> {
+  const u = await requireStaff();
+  const p = await getPlotFor(u, plotId);
+  const s = await scanPlots([p], 200_000);
+  revalidatePath(`/ops/plots/${p.id}`); revalidatePath("/ops"); revalidatePath(`/app/plots/${p.id}`);
+  if (s.errors.length && !s.readings) return { ok: false, error: `Scan failed: ${s.errors[0]}` };
+  const fresh = await db.query.plot.findFirst({ where: eq(schema.plot.id, p.id) });
+  const upTo = fresh?.satScannedTo ? ` Images checked up to ${fresh.satScannedTo}.` : "";
+  const summary = s.scenes === 0
+    ? `No new images since the last scan.${upTo}`
+    : `Read ${s.scenes} new image${s.scenes === 1 ? "" : "s"}: ${s.readings} cloud-free over the plot${s.flagged ? ". Change flagged." : "."}${upTo}`;
+  return { ok: true, summary: summary + (s.stoppedEarly ? " More to read: it will carry on tonight." : "") };
 }

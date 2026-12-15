@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
 import { getPlotFor, checksFor, documentsFor, referralsFor, nextCheck, sitePhotosFor, today } from "@/lib/data";
 import { BuildProgress, BuildTimeline } from "@/components/BuildProgress";
+import { SatScanNote } from "@/components/SatScan";
 import { BUILD_VERDICT } from "@/lib/build";
 import { MapView } from "@/components/map/MapView";
 import { DocumentVault } from "@/components/DocumentVault";
@@ -61,6 +62,7 @@ async function PlotPage({ params }: { params: Promise<{ id: string }> }) {
             <dt>Title</dt><dd>{[p.titleType, p.titleNo].filter(Boolean).join(" · ") || "Not given"}</dd>
             <dt>Survey plan</dt><dd>{p.surveyNo || "Not given"}</dd>
           </dl>
+          {(p.boundary.length > 0 || p.centerLat != null) && <SatScanNote plot={p} />}
         </div>
       </div>
 

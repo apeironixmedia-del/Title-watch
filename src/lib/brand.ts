@@ -20,7 +20,7 @@ export const plans = [
     name: "Watch",
     price: 60000,
     cadence: "Quarterly satellite checks",
-    features: ["Boundary mapped from your survey plan", "Check every 3 months", "Report on WhatsApp and email", "Document vault"],
+    features: ["Boundary mapped from your survey plan", "Automatic satellite scan every 5 days", "Expert check every 3 months", "Report on WhatsApp and email", "Document vault"],
   },
   {
     id: "guard",

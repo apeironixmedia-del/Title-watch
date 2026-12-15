@@ -86,6 +86,17 @@ export const plot = pgTable("plot", {
   claimedAmount: integer("claimed_amount"),   // naira being requested for that stage, optional
   stallMonths: integer("stall_months").notNull().default(4),
   stallNotifiedOn: date("stall_notified_on"),
+  // Automatic Sentinel-2 scan (free 10 m imagery, about every 5 days)
+  satTile: text("sat_tile"),                  // MGRS tile, e.g. 31NEH
+  satScannedTo: date("sat_scanned_to"),       // newest image date already processed
+  satLastScanAt: timestamp("sat_last_scan_at", { withTimezone: true }),
+  satLastClearOn: date("sat_last_clear_on"),  // newest image where the plot was cloud-free
+  satBaselineFrom: date("sat_baseline_from"), // ignore earlier images when comparing (set after a review)
+  satFlag: text("sat_flag"),                  // open change flag for the operator, e.g. "Vegetation cleared"
+  satFlagDetail: text("sat_flag_detail"),
+  satFlagSince: date("sat_flag_since"),       // first image showing the change
+  satFlagOn: date("sat_flag_on"),             // day the flag was raised
+  satError: text("sat_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("plot_owner_idx").on(t.ownerId)]);
@@ -118,6 +129,25 @@ export const check = pgTable("check", {
   visibleToOwner: boolean("visible_to_owner").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("check_plot_idx").on(t.plotId)]);
+
+/** One cloud-free Sentinel-2 reading over a plot (values averaged over the plot's pixels). */
+export const satObs = pgTable("sat_obs", {
+  id: text("id").primaryKey(),
+  plotId: text("plot_id").notNull().references(() => plot.id, { onDelete: "cascade" }),
+  sceneId: text("scene_id").notNull(),
+  observedOn: date("observed_on").notNull(),
+  pixels: integer("pixels").notNull(),
+  clearFrac: doublePrecision("clear_frac").notNull(),
+  ndvi: doublePrecision("ndvi").notNull(),   // vegetation
+  ndbi: doublePrecision("ndbi").notNull(),   // bare or built-up ground
+  red: doublePrecision("red").notNull(),     // red reflectance: rises with fresh sand or bare earth
+  water: doublePrecision("water").notNull(), // share of pixels classed as water
+  // Same indices for the land in a ~300 m ring around the plot, to cancel haze and seasons
+  ringNdvi: doublePrecision("ring_ndvi"),
+  ringNdbi: doublePrecision("ring_ndbi"),
+  ringRed: doublePrecision("ring_red"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("sat_obs_plot_scene_uq").on(t.plotId, t.sceneId), index("sat_obs_plot_idx").on(t.plotId, t.observedOn)]);
 
 export const referral = pgTable("referral", {
   id: text("id").primaryKey(),
@@ -163,6 +193,7 @@ export const setting = pgTable("setting", {
 });
 
 export type Plot = typeof plot.$inferSelect;
+export type SatObs = typeof satObs.$inferSelect;
 export type Check = typeof check.$inferSelect;
 export type ImageryVersion = typeof imageryVersion.$inferSelect;
 export type Doc = typeof document.$inferSelect;

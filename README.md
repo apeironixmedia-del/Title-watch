@@ -39,6 +39,15 @@ Sign up with an email listed in `ADMIN_EMAILS` to get the operator console.
 Edit `src/lib/db/schema.ts`, then run `npm run db:generate`. Migrations also run on every `npm run build`,
 when `DATABASE_URL` is set.
 
+## Scheduled jobs
+
+`vercel.json` runs two daily jobs. Both need `CRON_SECRET` set on Vercel (Vercel Cron sends it as a Bearer token).
+
+- `/api/cron/sat-scan`: automatic Sentinel-2 scan. For every plot it reads new free 10 m images from the AWS Open Data mirror (`sentinel-cogs`, no account needed), keeps cloud-free readings in `sat_obs`, and flags large lasting changes (clearing, sand-filling, new hard surface, flooding) for the operator. Readings are compared with a ~300 m ring around the plot so haze and seasons cancel out. Rules live in `src/lib/satChange.ts`. Flags are for staff only; a logged check or "Dismiss" makes the change the new normal. New plots are scanned right after they are saved.
+- `/api/cron/build-alerts`: emails once when a building project shows no new stage for its stall period.
+
+Southern Nigeria is cloudy: expect roughly 1 to 2 clear Sentinel-2 views of a plot a month, fewer in July and August.
+
 ## Before launch
 
 - Imagery: commercial use of Esri basemaps needs an ArcGIS Location Platform account (or another licensed imagery source).
